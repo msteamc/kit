@@ -1,4 +1,4 @@
-module github.com/HugoBlox/kit/modules/blox
+module github.com/msteamc/kit/modules/blox
 
 go 1.19
 

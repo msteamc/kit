@@ -2,6 +2,23 @@
 {{/* Documentation: https://hugoblox.com/blocks/ */}}
 {{/* License: https://github.com/HugoBlox/kit/blob/main/LICENSE.md */}}
 
+{{/* ==========================================================================
+     CUSTOM FORK — msteamc/kit 自有分支的 portfolio/block.html
+     此文件为站点的唯一主题来源（站点 layouts/ 不再保留同名覆盖）
+     相对上游 HugoBlox 原版的改动（共 4 处，均在 "Card Header / Image" 区块）:
+       1. $image.Fill "600x400 webp"  ->  $image.Fit "600x400 webp"
+          目的: 由强制裁剪改为等比缩放，featured 图片完整显示不被裁切
+       2. object-cover  ->  object-contain
+          目的: 配合 Fit，图片完整显示
+       3. 容器 h-48（固定 192px） ->  aspect-video（16:9 比例）
+          目的: 全站 61 张封面均为 16:9，容器改同比例后 object-contain 无左右留白；
+                同列卡片宽度一致故高度仍统一（宽约 389px 时高约 219px）
+       4. 移除 Gradient Overlay (absolute inset-0 bg-gradient-to-t from-gray-900/90 ...)
+          目的: 该遮罩压暗图片下半部, 导致含文字的封面图文字看不清
+     注意: hover:scale-110 保持不变
+     本分支不跟随上游 HugoBlox，主题改动一律在此文件/此分支中维护
+     ========================================================================== */}}
+
 {{/* Initialise */}}
 {{ $page := .wcPage }}
 {{ $block := .wcBlock }}
@@ -274,7 +291,7 @@
         class="group relative flex flex-col bg-white dark:bg-white/[0.03] backdrop-blur-xl rounded-2xl border border-gray-200 dark:border-white/[0.08] overflow-hidden hover:border-primary-500/50 hover:bg-gray-50 dark:hover:bg-white/[0.06] transition-all duration-300 hover:shadow-xl hover:shadow-primary-500/10 card-hover-lift"
       >
         {{/* Card Header / Image */}}
-        <div class="relative h-48 overflow-hidden">
+        <div class="relative aspect-video overflow-hidden">
           {{ $image := $item.Resources.GetMatch "{featured,cover,thumbnail}*" }}
           {{ if $image }}
             {{ if strings.Contains $image.MediaType.SubType "svg" }}
@@ -284,11 +301,11 @@
                 class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
               >
             {{ else }}
-              {{ $img := $image.Fill "600x400 webp" }}
+              {{ $img := $image.Fit "600x400 webp" }}
               <img 
                 src="{{ $img.RelPermalink }}" 
                 alt="{{ $item.Title }}"
-                class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                class="w-full h-full object-contain transition-transform duration-500 group-hover:scale-110"
               >
             {{ end }}
           {{ else }}
@@ -307,8 +324,7 @@
           </div>
           {{ end }}
           
-          {{/* Gradient Overlay */}}
-          <div class="absolute inset-0 bg-gradient-to-t from-gray-900/90 via-gray-900/20 to-transparent"></div>
+          {{/* Gradient Overlay — 本地移除: 会压暗图片下半部文字, 封面为含文字信息图需完整显示 */}}
         </div>
 
         {{/* Card Content - use flex-col to push links to bottom */}}
