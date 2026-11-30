@@ -332,7 +332,7 @@
 <div class="flex flex-col items-center px-6"{{ if $has_buttons }} x-data="{ activeFilter: {{ $default_tag | jsonify }} }"{{ end }}>
 
   {{ if $has_buttons }}
-  <div class="mb-8 flex flex-wrap justify-center gap-2">
+  <div class="mb-8 flex flex-wrap justify-center gap-2{{ if $text }} mt-8{{ end }}">
     {{ range $button := $buttons }}
       {{ if reflect.IsMap $button }}
         {{ $name := "" }}
