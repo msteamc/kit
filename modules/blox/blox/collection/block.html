@@ -250,6 +250,68 @@
   {{ end }}
 {{ end }}
 
+{{/* Optional filter buttons: tag values come from the block's own item set */}}
+{{ $buttons_raw := index $content "buttons" }}
+{{ $buttons := slice }}
+{{ if reflect.IsSlice $buttons_raw }}
+  {{ $buttons = $buttons_raw }}
+{{ else if and $buttons_raw (reflect.IsMap $buttons_raw) }}
+  {{ $buttons = slice $buttons_raw }}
+{{ end }}
+{{ $has_buttons := gt (len $buttons) 1 }}
+{{ $default_idx := partial "functions/coerce_int" (dict "value" (index $content "default_button_index") "default" 0 "min" 0) }}
+{{ $default_tag := "*" }}
+{{ if $has_buttons }}
+  {{ if lt $default_idx (len $buttons) }}
+    {{ with index $buttons $default_idx }}
+      {{ if reflect.IsMap . }}
+        {{ with index . "tag" }}
+          {{ $tag := strings.TrimSpace (printf "%v" .) }}
+          {{ if ne $tag "" }}{{ $default_tag = $tag }}{{ end }}
+        {{ end }}
+      {{ end }}
+    {{ end }}
+  {{ end }}
+{{ end }}
+
+{{/* Build per-item filter membership, scoped to $query (already folder-filtered) */}}
+{{ $allowed_map := dict }}
+{{ if $has_buttons }}
+  {{ $page.Store.Set "has_alpine" true }}
+  {{ range $button := $buttons }}
+    {{ if reflect.IsMap $button }}
+      {{ $tag := "*" }}
+      {{ with index $button "tag" }}
+        {{ $value := strings.TrimSpace (printf "%v" .) }}
+        {{ if ne $value "" }}{{ $tag = $value }}{{ end }}
+      {{ end }}
+      {{ $tag_lower := lower $tag }}
+      {{ range $item := $query }}
+        {{ $matched := eq $tag_lower "*" }}
+        {{ if not $matched }}
+          {{ $item_tags := slice }}
+          {{ $tags_raw := $item.Params.tags }}
+          {{ if reflect.IsSlice $tags_raw }}
+            {{ range $tags_raw }}
+              {{ $item_tags = $item_tags | append (lower (strings.TrimSpace (printf "%v" .))) }}
+            {{ end }}
+          {{ else if eq (printf "%T" $tags_raw) "string" }}
+            {{ $item_tags = slice (lower (strings.TrimSpace (printf "%v" $tags_raw))) }}
+          {{ end }}
+          {{ $matched = in $item_tags $tag_lower }}
+        {{ end }}
+        {{ if $matched }}
+          {{ $key := $item.RelPermalink }}
+          {{ $allowed := slice }}
+          {{ with index $allowed_map $key }}{{ $allowed = . }}{{ end }}
+          {{ if not (in $allowed $tag) }}{{ $allowed = $allowed | append $tag }}{{ end }}
+          {{ $allowed_map = merge $allowed_map (dict $key $allowed) }}
+        {{ end }}
+      {{ end }}
+    {{ end }}
+  {{ end }}
+{{ end }}
+
 {{ $columns := partial "functions/coerce_int" (dict "value" (index $design "columns") "default" 2 "min" 1 "max" 4) }}
 {{ $title := "" }}
 {{ with index $content "title" }}{{ $title = printf "%v" . | emojify | $page.RenderString }}{{ end }}
@@ -267,7 +329,31 @@
 </div>
 {{ end }}
 
-<div class="flex flex-col items-center px-6">
+<div class="flex flex-col items-center px-6"{{ if $has_buttons }} x-data="{ activeFilter: {{ $default_tag | jsonify }} }"{{ end }}>
+
+  {{ if $has_buttons }}
+  <div class="mb-8 flex flex-wrap justify-center gap-2">
+    {{ range $button := $buttons }}
+      {{ if reflect.IsMap $button }}
+        {{ $name := "" }}
+        {{ with index $button "name" }}{{ $name = strings.TrimSpace (printf "%v" .) }}{{ end }}
+        {{ $tag := "*" }}
+        {{ with index $button "tag" }}
+          {{ $value := strings.TrimSpace (printf "%v" .) }}
+          {{ if ne $value "" }}{{ $tag = $value }}{{ end }}
+        {{ end }}
+        <button
+          type="button"
+          @click="activeFilter = {{ $tag | jsonify }}"
+          :class="activeFilter === {{ $tag | jsonify }}
+            ? 'border-primary-600 bg-primary-600 text-white shadow-lg shadow-primary-500/25'
+            : 'border-gray-200 bg-gray-100 text-gray-700 hover:border-gray-300 hover:bg-gray-200 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:border-white/20 dark:hover:bg-white/10'"
+          class="cursor-pointer rounded-full border px-5 py-2.5 text-sm font-medium transition-all duration-300 ease-out"
+        >{{ $name | default "All" }}</button>
+      {{ end }}
+    {{ end }}
+  </div>
+  {{ end }}
 
   {{ $config := dict 
       "columns" $columns
@@ -280,7 +366,14 @@
   {{ partial "functions/render_view" (dict "fragment" "start" "page" $block "item" . "view" $view "config" $config) }}
 
   {{ range $index, $item := $query }}
+    {{ if $has_buttons }}
+      {{ $key := $item.RelPermalink }}
+      {{ $allowed := index $allowed_map $key }}
+      {{ if not $allowed }}{{ $allowed = slice "*" }}{{ end }}
+      <div x-data="{ filters: {{ $allowed | jsonify }} }" x-show="filters.includes(activeFilter)">
+    {{ end }}
     {{ partial "functions/render_view" (dict "page" $block "item" . "view" $view "index" $index "config" $config) }}
+    {{ if $has_buttons }}</div>{{ end }}
   {{end}}
 
   {{ partial "functions/render_view" (dict "fragment" "end" "page" $block "item" . "view" $view) }}
