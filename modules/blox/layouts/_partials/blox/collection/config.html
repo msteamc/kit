@@ -1,0 +1,20 @@
+{{/* Hugo Blox: Collection - config */}}
+{{/* Purpose: pre-declare dependencies before <head> libraries load */}}
+
+{{ $page := .wcPage }}
+{{ $block := .wcBlock }}
+
+{{ $content := $block.content }}
+{{ if not (reflect.IsMap $content) }}{{ $content = dict }}{{ end }}
+{{ $buttons_raw := index $content "buttons" }}
+{{ $buttons := slice }}
+{{ if reflect.IsSlice $buttons_raw }}
+  {{ $buttons = $buttons_raw }}
+{{ else if and $buttons_raw (reflect.IsMap $buttons_raw) }}
+  {{ $buttons = slice $buttons_raw }}
+{{ end }}
+
+{{/* Filter buttons are Alpine-powered, so load Alpine on demand */}}
+{{ if gt (len $buttons) 1 }}
+  {{ $page.Store.Set "has_alpine" true }}
+{{ end }}
