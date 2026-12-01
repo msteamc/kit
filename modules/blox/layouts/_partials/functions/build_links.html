@@ -53,14 +53,42 @@
     {{ $keyF := printf "%s::%s" $typeF $urlF }}
     {{ if not ($seen.Get (printf "set.%s" $keyF)) }}
       {{ $seen.SetInMap "set" $keyF true }}
+      {{/* CUSTOM FORK: fall back to the type's label (e.g. social platforms) before i18n key */}}
+      {{ $typeCfg := index $types $typeF }}
+      {{ $labelF := .label | default .name | default (index $typeCfg "label") }}
       {{ $links = $links | append (dict
           "type" $typeF
           "url" $urlF
-          "icon" (.icon | default (index (index $types $typeF) "icon") | default "hero/link")
-          "labelKey" (index (index $types $typeF) "label_i18n")
-          "label" (.label | default .name)
+          "icon" (.icon | default (index $typeCfg "icon") | default "hero/link")
+          "labelKey" (index $typeCfg "label_i18n")
+          "label" $labelF
           "contexts" (.contexts | default (slice "list" "page"))
           "rel" .rel
+        ) }}
+    {{ end }}
+  {{ end }}
+{{ end }}
+
+{{/* 1b) CUSTOM FORK: convention-based discovery of media_* scalar params.
+     e.g. `:EXPORT_HUGO_CUSTOM_FRONT_MATTER+: :media_youtube "https://..."` in Org
+     produces Params.media_youtube. Iterate declared social types so button order
+     is deterministic (Go map iteration order is not guaranteed). */}}
+{{ range $typeName := site.Data.link_types.social_order }}
+  {{ $typeCfg := index $types $typeName }}
+  {{ $paramKey := printf "media_%s" $typeName }}
+  {{ $mediaURL := index $page.Params $paramKey }}
+  {{ with $mediaURL }}
+    {{ $u := . }}
+    {{ with ($page.Resources.GetMatch $u) }}{{ $u = .RelPermalink }}{{ end }}
+    {{ $keyF := printf "social::%s::%s" $typeName $u }}
+    {{ if not ($seen.Get (printf "set.%s" $keyF)) }}
+      {{ $seen.SetInMap "set" $keyF true }}
+      {{ $links = $links | append (dict
+          "type" $typeName
+          "url" $u
+          "icon" (index $typeCfg "icon")
+          "label" (index $typeCfg "label")
+          "contexts" (slice "list" "page")
         ) }}
     {{ end }}
   {{ end }}

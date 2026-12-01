@@ -1,4 +1,96 @@
+# Deterministic display order for media_* convention-based links.
+# Add a new platform here plus a matching entry under `types`.
+social_order:
+  - youtube
+  - bilibili
+  - wechat
+  - xiaohongshu
+  - sinaweibo
+  - zhihu
+  - kuaishou
+  - tiktok
+  - x
+  - instagram
+  - facebook
+  - linkedin
+  - github
+  - telegram
+  - discord
+  - mastodon
+  - bluesky
+  - medium
+  - substack
+  - threads
+
 types:
+  # Social media platforms (CUSTOM FORK addition)
+  # Icons are brand-colored SVGs at assets/media/icons/custom/<name>-color.svg
+  # Usage in article front matter:
+  #   links:
+  #     - {type: youtube, url: "https://youtu.be/xxx"}
+  # Or via Org scalar property (convention-based discovery in build_links.html):
+  #   :EXPORT_HUGO_CUSTOM_FRONT_MATTER+: :media_youtube "https://youtu.be/xxx"
+  youtube:
+    label: YouTube
+    icon: custom/youtube-color
+  bilibili:
+    label: B站
+    icon: custom/bilibili-color
+  wechat:
+    label: 公众号
+    icon: custom/wechat-color
+  xiaohongshu:
+    label: 小红书
+    icon: custom/xiaohongshu-color
+  sinaweibo:
+    label: 微博
+    icon: custom/sinaweibo-color
+  zhihu:
+    label: 知乎
+    icon: custom/zhihu-color
+  kuaishou:
+    label: 快手
+    icon: custom/kuaishou-color
+  tiktok:
+    label: 抖音
+    icon: custom/tiktok-color
+  x:
+    label: X
+    icon: custom/x-color
+  instagram:
+    label: Instagram
+    icon: custom/instagram-color
+  facebook:
+    label: Facebook
+    icon: custom/facebook-color
+  linkedin:
+    label: LinkedIn
+    icon: custom/linkedin-color
+  github:
+    label: GitHub
+    icon: custom/github-color
+  telegram:
+    label: Telegram
+    icon: custom/telegram-color
+  discord:
+    label: Discord
+    icon: custom/discord-color
+  mastodon:
+    label: Mastodon
+    icon: custom/mastodon-color
+  bluesky:
+    label: Bluesky
+    icon: custom/bluesky-color
+  medium:
+    label: Medium
+    icon: custom/medium-color
+  substack:
+    label: Substack
+    icon: custom/substack-color
+  threads:
+    label: Threads
+    icon: custom/threads-color
+
   pdf:
     label_i18n: btn_pdf
     icon: hero/document-text
