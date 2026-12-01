@@ -1,0 +1,149 @@
+{{- define "main" -}}
+{{ $base := .Site.Params.gallery.cdn_base | default "" }}
+{{ $siteName := .Site.Title }}
+{{ $pages := .Pages.ByDate.Reverse }}
+
+<div class="container max-w-screen-lg mx-auto px-4 sm:px-6 py-10">
+  <header class="mb-8">
+    <h1 class="text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">{{ .Title }}</h1>
+    {{ with .Description }}<p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">{{ . }}</p>{{ end }}
+  </header>
+
+  <div class="flex flex-col gap-5">
+    {{ range $index, $page := $pages }}
+      {{ $photos := split ($page.Params.photos | default "") "," }}
+      {{ $prefix := $page.Params.photo_prefix | default "" }}
+      {{ $count := len $photos }}
+      {{ if gt $count 0 }}
+        {{ $gridClass := "grid grid-cols-3 gap-1" }}
+        {{ if eq $count 1 }}{{ $gridClass = "grid grid-cols-1 gap-1" }}
+        {{ else if eq $count 2 }}{{ $gridClass = "grid grid-cols-2 gap-1" }}
+        {{ else if eq $count 4 }}{{ $gridClass = "grid grid-cols-2 gap-1 max-w-md" }}{{ end }}
+        {{ $imgAspect := "aspect-square" }}
+        {{ if le $count 2 }}{{ $imgAspect = "aspect-video" }}{{ end }}
+
+        <article class="rounded-2xl border border-zinc-200/70 dark:border-zinc-800/70 bg-white dark:bg-zinc-900 p-5 shadow-sm gallery-post">
+          <div class="flex items-center gap-3">
+            <div class="flex h-10 w-10 shrink-0 place-items-center rounded-full bg-primary-600 font-semibold text-white">{{ substr $siteName 0 1 }}</div>
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                {{ $siteName }}
+                <span class="ml-2 rounded-full bg-primary-50 px-2 py-0.5 text-xs text-primary-700 dark:bg-primary-900/30 dark:text-primary-300">影集</span>
+              </div>
+              <div class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                <time datetime="{{ $page.Date.Format "2006-01-02" }}">{{ $page.Date.Format "2006年1月2日" }}</time>
+                {{ with $page.Params.location }}<span class="mx-1.5">·</span><span class="gallery-location text-amber-700 dark:text-amber-400">{{ . }}</span>{{ end }}
+              </div>
+            </div>
+          </div>
+
+          {{ with $page.Params.caption }}
+            <p class="gallery-caption mb-3 mt-4 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">{{ . }}</p>
+          {{ end }}
+
+          <div class="{{ $gridClass }}" data-gallery-index="{{ $index }}"{{ if eq $count 1 }} style="max-width:68%"{{ end }}>
+            {{ range $photos }}
+              {{ $name := . }}
+              {{ $thumb := printf "%s%s%s?imageView2/2/w/800/format/webp/q/80" $base $prefix $name }}
+              {{ $full := printf "%s%s%s?imageView2/2/w/2000/format/webp/q/90" $base $prefix $name }}
+              <img class="gallery-photo w-full {{ $imgAspect }} object-cover rounded-lg bg-zinc-100 dark:bg-zinc-800 cursor-zoom-in transition-opacity hover:opacity-90"
+                   src="{{ $thumb }}" data-full="{{ $full }}" alt="{{ $page.Title }}" loading="lazy">
+            {{ end }}
+          </div>
+        </article>
+      {{ end }}
+    {{ end }}
+  </div>
+</div>
+
+<div id="gallery-lightbox" class="fixed inset-0 z-50 hidden items-center justify-center bg-zinc-950/90 p-4 sm:p-12">
+  <button id="gallery-lightbox-close" type="button" aria-label="关闭" class="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-white/10 text-2xl text-white hover:bg-white/20">×</button>
+  <button id="gallery-lightbox-prev" type="button" aria-label="上一张" class="absolute left-4 top-1/2 flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-white/10 text-4xl text-white hover:bg-white/20 sm:left-8">‹</button>
+  <button id="gallery-lightbox-next" type="button" aria-label="下一张" class="absolute right-4 top-1/2 flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-white/10 text-4xl text-white hover:bg-white/20 sm:right-8">›</button>
+  <div class="flex max-w-2xl flex-col items-center gap-3">
+    <img id="gallery-lightbox-img" src="" alt="" class="max-w-full rounded-xl shadow-2xl" style="max-height:72vh">
+    <div class="text-center">
+      <div id="gallery-lightbox-caption" class="text-sm text-zinc-100"></div>
+      <div id="gallery-lightbox-meta" class="mt-1 text-xs text-zinc-400"></div>
+      <div id="gallery-lightbox-count" class="mt-2 text-xs tracking-widest text-zinc-400"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var box = document.getElementById('gallery-lightbox');
+  if (!box) return;
+  var lbImg = document.getElementById('gallery-lightbox-img');
+  var lbCap = document.getElementById('gallery-lightbox-caption');
+  var lbMeta = document.getElementById('gallery-lightbox-meta');
+  var lbCount = document.getElementById('gallery-lightbox-count');
+  var prev = document.getElementById('gallery-lightbox-prev');
+  var next = document.getElementById('gallery-lightbox-next');
+  var closeBtn = document.getElementById('gallery-lightbox-close');
+  var photos = Array.prototype.slice.call(document.querySelectorAll('.gallery-photo'));
+  var list = [];
+  var index = 0;
+
+  function showAt(i) {
+    if (!list.length) return;
+    index = (i + list.length) % list.length;
+    var img = list[index];
+    lbImg.src = img.dataset.full || img.src;
+    lbImg.alt = img.alt || '';
+    var post = img.closest('.gallery-post');
+    var cap = post.querySelector('.gallery-caption');
+    var time = post.querySelector('time');
+    var loc = post.querySelector('.gallery-location');
+    lbCap.textContent = cap ? cap.textContent.trim() : '';
+    lbMeta.textContent = (time ? time.textContent.trim() : '') + (loc ? ' · ' + loc.textContent.trim() : '');
+    lbCount.textContent = (index + 1) + ' / ' + list.length;
+    var multi = list.length > 1;
+    prev.style.display = multi ? 'flex' : 'none';
+    next.style.display = multi ? 'flex' : 'none';
+  }
+
+  photos.forEach(function (img) {
+    img.addEventListener('click', function () {
+      var grid = img.closest('[data-gallery-index]');
+      list = Array.prototype.slice.call(grid.querySelectorAll('.gallery-photo'));
+      showAt(list.indexOf(img));
+      box.classList.remove('hidden');
+      box.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    });
+  });
+
+  function closeBox() {
+    box.classList.remove('flex');
+    box.classList.add('hidden');
+    document.body.style.overflow = '';
+    lbImg.src = '';
+  }
+
+  prev.addEventListener('click', function () { showAt(index - 1); });
+  next.addEventListener('click', function () { showAt(index + 1); });
+  closeBtn.addEventListener('click', closeBox);
+  box.addEventListener('click', function (e) {
+    if (e.target === box || e.target === lbImg || e.target.parentElement === box) closeBox();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (box.classList.contains('hidden')) return;
+    if (e.key === 'Escape') closeBox();
+    if (e.key === 'ArrowLeft') showAt(index - 1);
+    if (e.key === 'ArrowRight') showAt(index + 1);
+  });
+
+  var touchX = null;
+  box.addEventListener('touchstart', function (e) {
+    touchX = e.changedTouches[0].screenX;
+  }, { passive: true });
+  box.addEventListener('touchend', function (e) {
+    if (touchX === null) return;
+    var dx = e.changedTouches[0].screenX - touchX;
+    if (Math.abs(dx) > 50) showAt(index + (dx < 0 ? 1 : -1));
+    touchX = null;
+  }, { passive: true });
+})();
+</script>
+{{- end -}}
