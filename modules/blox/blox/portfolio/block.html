@@ -446,6 +446,28 @@
               {{ end }}
             {{ end }}
           {{ end }}
+
+          {{/* CUSTOM FORK: media_* scalar params -> social buttons.
+               Mirrors build_links.html's convention-based discovery so that
+               portfolio cards keep the same links as article pages after
+               migrating from `links:` blocks to media_* front matter.
+               Order and icon/label come from link_types.yaml (social_order). */}}
+          {{ $social_types := site.Data.link_types.types }}
+          {{ range $typeName := site.Data.link_types.social_order }}
+            {{ $typeCfg := index $social_types $typeName }}
+            {{ $paramKey := printf "media_%s" $typeName }}
+            {{ with index $item.Params $paramKey }}
+              {{ $url := strings.TrimSpace (printf "%v" .) }}
+              {{ if $url }}
+                {{ $links = $links | append (dict
+                    "url" $url
+                    "label" (index $typeCfg "label")
+                    "icon" (index $typeCfg "icon")
+                    "new_tab" true
+                  ) }}
+              {{ end }}
+            {{ end }}
+          {{ end }}
           {{ if gt (len $links) 0 }}
           <div class="flex items-center gap-3 pt-3 border-t border-gray-100 dark:border-white/5 mt-auto">
             {{ range $links }}
