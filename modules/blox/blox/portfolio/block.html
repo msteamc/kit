@@ -459,6 +459,12 @@
             {{ with index $item.Params $paramKey }}
               {{ $url := strings.TrimSpace (printf "%v" .) }}
               {{ if $url }}
+                {{/* CUSTOM FORK: expand a bare video ID via url_template; keep full URLs as-is. */}}
+                {{ if index $typeCfg "url_template" }}
+                  {{ if not (or (hasPrefix $url "http://") (hasPrefix $url "https://") (hasPrefix $url "//") (hasPrefix $url "#") (hasPrefix $url "/")) }}
+                    {{ $url = replace (index $typeCfg "url_template") "{id}" $url }}
+                  {{ end }}
+                {{ end }}
                 {{ $links = $links | append (dict
                     "url" $url
                     "label" (index $typeCfg "label")

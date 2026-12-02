@@ -25,17 +25,24 @@ social_order:
 types:
   # Social media platforms (CUSTOM FORK addition)
   # Icons are brand-colored SVGs at assets/media/icons/custom/<name>-color.svg
-  # Usage in article front matter:
+  # Usage in article front matter (a bare video ID is expanded via url_template;
+  # a full URL is passed through unchanged for backward compatibility):
   #   links:
   #     - {type: youtube, url: "https://youtu.be/xxx"}
+  #     - {type: youtube, id: "dQw4w9WgXcQ"}
+  #     - {type: bilibili, id: "BV1xx411c7mD"}
   # Or via Org scalar property (convention-based discovery in build_links.html):
-  #   :EXPORT_HUGO_CUSTOM_FRONT_MATTER+: :media_youtube "https://youtu.be/xxx"
+  #   :EXPORT_HUGO_CUSTOM_FRONT_MATTER+: :media_youtube "dQw4w9WgXcQ"
+  #   :EXPORT_HUGO_CUSTOM_FRONT_MATTER+: :media_bilibili "BV1xx411c7mD"
+  # For B站 legacy av ids, write them with the `av` prefix, e.g. `av170001`.
   youtube:
     label: YouTube
     icon: custom/youtube-color
+    url_template: "https://www.youtube.com/watch?v={id}"
   bilibili:
     label: B站
     icon: custom/bilibili-color
+    url_template: "https://www.bilibili.com/video/{id}"
   wechat:
     label: 公众号
     icon: custom/wechat-color

@@ -38,14 +38,22 @@
     {{/* Support new fields: type, url, icon (pack/name), label, contexts, rel; legacy: name */}}
     {{ $type := .type | default "custom" }}
     {{ $url := .url | default "" }}
+    {{ $linkID := .id | default "" }}
     {{/* Optional provider+id derivation for common platforms */}}
-    {{ if and (not $url) .id }}
+    {{ if and (not $url) $linkID }}
       {{ if eq $type "doi" }}
-        {{ $url = replace (index (index $derived "doi") "url_template") "{id}" (printf "%v" .id) }}
+        {{ $url = replace (index (index $derived "doi") "url_template") "{id}" (printf "%v" $linkID) }}
       {{ else if and (eq $type "preprint") (eq .provider "arxiv") }}
-        {{ $url = replace (index (index $derived "arxiv") "url_template") "{id}" (printf "%v" .id) }}
+        {{ $url = replace (index (index $derived "arxiv") "url_template") "{id}" (printf "%v" $linkID) }}
       {{ else if and (eq $type "preprint") (eq .provider "openreview") }}
-        {{ $url = replace (index (index $derived "openreview") "url_template") "{id}" (printf "%v" .id) }}
+        {{ $url = replace (index (index $derived "openreview") "url_template") "{id}" (printf "%v" $linkID) }}
+      {{ else }}
+        {{/* CUSTOM FORK: social platforms such as youtube/bilibili carry a url_template. */}}
+        {{ with index $types $type }}
+          {{ with index . "url_template" }}
+            {{ $url = replace . "{id}" (printf "%v" $linkID) }}
+          {{ end }}
+        {{ end }}
       {{ end }}
     {{ end }}
     {{ $typeF := $type }}
@@ -78,8 +86,16 @@
   {{ $paramKey := printf "media_%s" $typeName }}
   {{ $mediaURL := index $page.Params $paramKey }}
   {{ with $mediaURL }}
-    {{ $u := . }}
-    {{ with ($page.Resources.GetMatch $u) }}{{ $u = .RelPermalink }}{{ end }}
+    {{ $u := printf "%v" . | strings.TrimSpace }}
+    {{ with ($page.Resources.GetMatch $u) }}{{ $u = .RelPermalink }}{{ else }}
+      {{/* CUSTOM FORK: a bare video ID is expanded via the type's url_template.
+           Full URLs, protocol-relative URLs, anchors and site paths pass through. */}}
+      {{ if index $typeCfg "url_template" }}
+        {{ if not (or (hasPrefix $u "http://") (hasPrefix $u "https://") (hasPrefix $u "//") (hasPrefix $u "#") (hasPrefix $u "/")) }}
+          {{ $u = replace (index $typeCfg "url_template") "{id}" $u }}
+        {{ end }}
+      {{ end }}
+    {{ end }}
     {{ $keyF := printf "social::%s::%s" $typeName $u }}
     {{ if not ($seen.Get (printf "set.%s" $keyF)) }}
       {{ $seen.SetInMap "set" $keyF true }}
