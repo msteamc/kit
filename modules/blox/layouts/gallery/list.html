@@ -37,8 +37,9 @@
             </div>
           </div>
 
-          {{ with $page.Params.caption }}
-            <p class="gallery-caption mb-3 mt-4 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">{{ . }}</p>
+          {{/* 配文来自 headline 下的正文（.Content），已渲染成 HTML（含 <p>），故用 div 包裹 */}}
+          {{ with $page.Content }}
+            <div class="gallery-caption mb-3 mt-4 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">{{ . }}</div>
           {{ end }}
 
           <div class="{{ $gridClass }}" data-gallery-index="{{ $index }}"{{ if eq $count 1 }} style="max-width:68%"{{ end }}>
