@@ -470,6 +470,7 @@
                     "label" (index $typeCfg "label")
                     "icon" (index $typeCfg "icon")
                     "new_tab" true
+                    "social" true
                   ) }}
               {{ end }}
             {{ end }}
@@ -481,6 +482,7 @@
               {{ $label := index . "label" | default (i18n "portfolio_link_default" | default "Link") }}
               {{ $link_url := index . "url" }}
               {{ $new_tab := partial "functions/coerce_bool" (dict "value" (index . "new_tab") "default" false) }}
+              {{ $is_social := index . "social" }}
               {{ $target := "" }}
               {{ $scheme := (urls.Parse $link_url).Scheme }}
               {{ if not $scheme }}
@@ -499,9 +501,10 @@
                 {{ $target | safeHTMLAttr }}
                 class="relative z-10 inline-flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
                 onclick="event.stopPropagation();"
+                {{ if $is_social }}aria-label="{{ $label }}" title="{{ $label }}"{{ end }}
               >
                 {{ partial "functions/get_icon" (dict "name" $icon "attributes" "class=\"w-4 h-4\"") }}
-                <span>{{ $label }}</span>
+                {{ if not $is_social }}<span>{{ $label }}</span>{{ end }}
               </a>
             {{ end }}
           </div>
