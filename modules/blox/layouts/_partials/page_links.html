@@ -59,15 +59,18 @@
       {{ $label = "Link" }}
     {{ end }}
 
+    {{/* CUSTOM FORK: social buttons are icon-only; keep the label for assistive tech. */}}
+    {{ $is_social := in (site.Data.link_types.social_order | default (slice)) .type }}
+
     {{ if eq .type "bibtex" }}
       <button class="{{ $classes }} js-cite-clipboard cursor-pointer" type="button" data-filename="{{ $url }}">
         {{ partial "functions/get_icon" (dict "name" (.icon | default "hero/document-duplicate") "attributes" "style=\"height: 1em\" class='inline-block'") }}
         <span>{{ $label }}</span>
       </button>
     {{ else }}
-      <a class="{{ $classes }}" href="{{ $url | safeURL }}" {{ $target | safeHTMLAttr }} {{ with $rel }}rel="{{ delimit . " " }}"{{ end }}>
+      <a class="{{ $classes }}" href="{{ $url | safeURL }}" {{ $target | safeHTMLAttr }} {{ with $rel }}rel="{{ delimit . " " }}"{{ end }}{{ if $is_social }} aria-label="{{ $label }}" title="{{ $label }}"{{ end }}>
         {{ partial "functions/get_icon" (dict "name" (.icon | default "hero/link") "attributes" "style=\"height: 1em\" class='inline-block'") }}
-        {{ $label }}
+        {{ if not $is_social }}{{ $label }}{{ end }}
       </a>
     {{ end }}
   {{ end }}
